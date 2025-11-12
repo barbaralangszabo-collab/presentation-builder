@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Presentation Phrase Builder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        'primary-blue': '#4c51bf',
+                        'body-bg': '#E0F2F7', /* Changed to light blue */
+                        'accent-teal': '#14B8A6', // teal-500
+                        'accent-teal-light': '#F0FDFA', // teal-50
+                        'header-light-blue': '#F3F9FF', /* Új szín a fejlécnek */
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* General Styles */
+        body {
+            font-family: 'Inter', 'sans-serif';
+            /* background-color set by Tailwind class */
+        }
+        
+        /* Blank Slot Styles */
+        .blank-slot {
+            display: inline-block;
+            min-width: 100px;
+            padding: 4px 10px;
+            margin: 2px;
+            border-bottom: 3px solid transparent; /* Eltávolítva: 2px dashed #a0aec0 */
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #14B8A6; /* Updated to accent-teal */
+            font-style: italic;
+        }
+        .blank-slot.active {
+            border-color: #14B8A6; /* Updated to accent-teal */
+            background-color: #F0FDFA; /* Updated to accent-teal-light */
+            font-weight: 600;
+        }
+        .blank-slot.filled {
+            border-bottom: 3px solid transparent; /* Eltávolítva: 2px solid #a0aec0 */
+            background-color: #f0fff4;
+            color: #1a4d31;
+            font-style: normal;
+            cursor: pointer;
+            white-space: normal;
+            padding-top: 6px;
+            padding-bottom: 6px;
+        }
+        
+        /* Correct/Incorrect Check Styling Overrides */
+        .blank-slot.bg-green-100 {
+            border-bottom: 3px solid #38a169 !important; /* Green Border */
+            background-color: #D6FAE4 !important; /* Changed to light green */
+        }
+        
+        .blank-slot.bg-red-100 {
+            border-bottom: 3px solid transparent !important; /* Piros vonal eltávolítva, csak a zöld marad */
+            background-color: #fff5f5 !important; /* Light Red BG */
+        }
+
+        /* Phrase Button Styles */
+        .phrase-button {
+            transition: transform 0.1s, background-color 0.1s;
+        }
+        .phrase-button:hover {
+            transform: translateY(-1px);
+        }
+        .phrase-button.used {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background-color: #e2e8f0;
+            border-color: #cbd5e0;
+            transform: none;
+        }
+        .phrase-button.selected {
+            border: 3px solid #14B8A6; /* Updated to accent-teal */
+            background-color: #F0FDFA; /* Updated to accent-teal-light */
+            transform: scale(1.02);
+        }
+
+        /* Feedback Animation */
+        #feedback-message {
+            animation: fadeInOut 3s ease-in-out forwards;
+        }
+        @keyframes fadeInOut {
+            0% { opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        
+        /* Ensure script-content scrolls independently */
+        #script-content {
+            /* Make sure p tags inside don't add too much margin */
+            padding-bottom: 1rem;
+        }
+    </style>
+</head>
+
+
+<body class="bg-body-bg flex flex-col min-h-screen">
+
+    
+
+<header class="bg-header-light-blue shadow-md w-full flex-shrink-0 sticky top-0 z-10">
+        <div class="max-w-5xl mx-auto p-4 flex justify-between items-center">
+             
+
+<h1 class="text-2xl md:text-3xl font-bold text-blue-900">LearnEnglish <span class="font-medium text-gray-700">| Phrase Builder</span></h1>
+             
+
+</div>
+    </header>
+
+    
+
+<div class="max-w-5xl mx-auto w-full flex-grow flex flex-col p-4 md:p-6">
+        
+        
+
+<section class="flex-shrink-0 mb-4">
+            
+
+<p class="text-gray-600 mb-4 text-center text-sm md:text-base">
+                You can **select a new topic anytime** using the dropdown menu. To start building, fill in the blanks using the expression bank below. **Tap a blank spot (filled or empty), then tap a phrase.**
+            </p>
+            
+            
+
+<div class="p-3 bg-white rounded-lg shadow-md mb-4">
+                <label for="topic-select" class="block text-sm font-medium text-gray-700 mb-2">Select a Presentation Topic:</label>
+                <select id="topic-select" class="w-full p-2 border border-gray-300 rounded-md focus:ring-primary-blue focus:border-primary-blue transition duration-150 ease-in-out">
+                </select>
+            </div>
+        </header>
+
+        
+
+<main class="flex-grow grid grid-cols-1 md:grid-cols-3 gap-6 overflow-hidden mb-4">
+            
+            
+
+<div id="presentation-script-container" class="flex flex-col bg-white rounded-lg shadow-xl md:col-span-2 overflow-hidden">
+                <h2 id="script-title" class="text-2xl font-semibold text-gray-800 p-4 border-b"></h2>
+                
+
+<div id="script-content" class="flex-grow overflow-y-auto p-4 text-lg lg:text-xl text-gray-700 leading-relaxed">
+                    <p class="text-center text-gray-400">Please select a topic to begin.</p>
+                </div>
+            </div>
+
+            
+
+<div class="flex flex-col flex-shrink-0 p-4 bg-white rounded-lg shadow-xl md:col-span-1 overflow-hidden">
+                <h3 class="text-xl font-semibold text-primary-blue mb-4 flex-shrink-0">Expression Bank</h3>
+                
+
+<div id="expression-bank" class="flex flex-wrap gap-2 overflow-y-auto flex-grow content-start">
+                    
+
+</div>
+            </div>
+        </main>
+
+        
+
+<footer class="flex-shrink-0 pt-2 pb-4">
+            <div class="flex flex-col sm:flex-row justify-between items-center">
+                <div id="feedback-message" class="text-lg font-medium mb-4 sm:mb-0 hidden"></div>
+                <div class="flex space-x-4 w-full sm:w-auto justify-end">
+                    <button id="reset-button" class="px-6 py-3 bg-orange-400 text-white font-bold rounded-xl shadow-lg hover:bg-orange-500 transition duration-150 ease-in-out flex-1 sm:flex-none">
+                        Reset Topic
+                    </button>
+                    
+
+<button id="check-button" class="px-6 py-3 bg-accent-teal text-white font-bold rounded-xl shadow-lg hover:bg-teal-600 transition duration-150 ease-in-out disabled:opacity-50 disabled:cursor-not-allowed flex-1 sm:flex-none">
+                        Check My Presentation
+                    </button>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        const presentations = [
+            {
+                title: "The Rise of AI",
+                blanks: [1, 2, 3, 4, 5],
+                content: `
+                    <span id="blank-1" class="blank-slot" data-correct-phrase-id="1"></span> the accelerating rise of Artificial Intelligence.
+                    <p class="mt-4"><span id="blank-2" class="blank-slot" data-correct-phrase-id="2"></span> where AI is already integrated into our daily lives, such as through virtual assistants and personalized recommendation algorithms. This initial section focuses on existing applications.</p>
+                    <p class="mt-4"><span id="blank-3" class="blank-slot" data-correct-phrase-id="3"></span> the future ethical challenges of AI development. This includes job displacement and data privacy concerns. I want to stress the importance of proactive regulation here.</p>
+                    <p class="mt-4"><span id="blank-4" class="blank-slot" data-correct-phrase-id="4"></span> that while AI offers immense potential, we must approach its development with ethical awareness. <span id="blank-5" class="blank-slot" data-correct-phrase-id="5"></span></p>
+                `
+            },
+            {
+                title: "Saving the Bees",
+                blanks: [6, 7, 8, 9, 10],
+                content: `
+                    <span id="blank-6" class="blank-slot" data-correct-phrase-id="6"></span> the critical decline of the global bee population and what we can do to help.
+                    <p class="mt-4"><span id="blank-7" class="blank-slot" data-correct-phrase-id="7"></span> the widespread use of pesticides and the destruction of natural habitats. As you can see from this data, the drop-off is severe.</p>
+                    <p class="mt-4"><span id="blank-8" class="blank-slot" data-correct-phrase-id="8"></span> that everyone can implement: planting bee-friendly flowers and avoiding chemical treatments in your garden. This is a practical step we can all take.</p>
+                    <p class="mt-4"><span id="blank-9" class="blank-slot" data-correct-phrase-id="9"></span> saving the bees requires small, collective efforts. <span id="blank-10" class="blank-slot" data-correct-phrase-id="10"></span></p>
+                `
+            },
+            {
+                title: "The Importance of Sleep",
+                blanks: [11, 12, 13, 14, 15],
+                content: `
+                    <span id="blank-11" class="blank-slot" data-correct-phrase-id="11"></span> something fundamental to performance and health: the importance of quality sleep.
+                    <p class="mt-4"><span id="blank-12" class="blank-slot" data-correct-phrase-id="12"></span> how common sleep deprivation is among students. Roughly 70% of us aren't getting the recommended 7-9 hours.</p>
+                    <p class="mt-4"><span id="blank-13" class="blank-slot" data-correct-phrase-id="13"></span> of proper rest, which include improved memory, better focus, and stronger immune function. These benefits directly impact your academic life.</p>
+                    <p class="mt-4"><span id="blank-14" class="blank-slot" data-correct-phrase-id="14"></span> sleep isn't a luxury; it's a necessary tool for success. <span id="blank-15" class="blank-slot" data-correct-phrase-id="15"></span></p>
+                `
+            },
+            {
+                title: "The History of Chocolate",
+                blanks: [16, 17, 18, 19],
+                content: `
+                    <span id="blank-16" class="blank-slot" data-correct-phrase-id="16"></span> the surprising and complex history of chocolate.
+                    <p class="mt-4"><span id="blank-17" class="blank-slot" data-correct-phrase-id="17"></span> the ancient use of cacao beans by the Mayans and Aztecs, where they were often used as currency and in ritual drinks. <span id="blank-18" class="blank-slot" data-correct-phrase-id="18"></span> its introduction to Europe in the 16th century, where it evolved into the sweet treat we know today.</p>
+                    <p class="mt-4"><span id="blank-19" class="blank-slot" data-correct-phrase-id="19"></span> chocolate went from a bitter currency to a luxury beverage, and finally, to a worldwide snack.</p>
+                `
+            },
+            {
+                title: "Why Learning a Second Language Matters",
+                blanks: [20, 21, 22, 23, 24],
+                content: `
+                    <span id="blank-20" class="blank-slot" data-correct-phrase-id="20"></span> to persuade you of the immense value of second language acquisition.
+                    <p class="mt-4"><span id="blank-21" class="blank-slot" data-correct-phrase-id="21"></span> improved cognitive function, including better memory and problem-solving skills. <span id="blank-22" class="blank-slot" data-correct-phrase-id="22"></span> enhanced career opportunities and cultural understanding in a globalized world.</p>
+                    <p class="mt-4"><span id="blank-23" class="blank-slot" data-correct-phrase-id="23"></span> everyone consider picking up a new language. <span id="blank-24" class="blank-slot" data-correct-phrase-id="24"></span></p>
+                `
+            },
+            {
+                title: "How Solar Energy Works",
+                blanks: [25, 26, 27, 28, 29, 30],
+                content: `
+                    <span id="blank-25" class="blank-slot" data-correct-phrase-id="25"></span> the fundamentals of how solar energy is cleanly converted into usable electricity.
+                    <p class="mt-4"><span id="blank-26" class="blank-slot" data-correct-phrase-id="26"></span> <span id="blank-27" class="blank-slot" data-correct-phrase-id="27"></span> sunlight hits the photovoltaic cells on the panel. <span id="blank-28" class="blank-slot" data-correct-phrase-id="28"></span> the silicon generates DC electric current. <span id="blank-29" class="blank-slot" data-correct-phrase-id="29"></span> an inverter converts that DC current to AC current for household use.</p>
+                    <p class="mt-4"><span id="blank-30" class="blank-slot" data-correct-phrase-id="30"></span> the solar power generation process.</p>
+                `
+            },
+            {
+                title: "The Benefits of Exercise on Mental Health",
+                blanks: [31, 32, 33, 34],
+                content: `
+                    <span id="blank-31" class="blank-slot" data-correct-phrase-id="31"></span> the powerful connection between physical activity and mental well-being.
+                    <p class="mt-4"><span id="blank-32" class="blank-slot" data-correct-phrase-id="32"></span> how exercise releases endorphins, which act as natural mood lifters. <span id="blank-33" class="blank-slot" data-correct-phrase-id="33"></span> consistent physical activity actively reduces stress hormones like cortisol.</p>
+                    <p class="mt-4"><span id="blank-34" class="blank-slot" data-correct-phrase-id="34"></span> to prioritize movement daily for a healthier mind.</p>
+                `
+            },
+            {
+                title: "Explaining the Water Cycle",
+                blanks: [35, 36, 37, 38, 39, 40],
+                content: `
+                    <span id="blank-35" class="blank-slot" data-correct-phrase-id="35"></span> the four main stages of the Earth's continuous water cycle.
+                    <p class="mt-4"><span id="blank-36" class="blank-slot" data-correct-phrase-id="36"></span> <span id="blank-37" class="blank-slot" data-correct-phrase-id="37"></span> evaporation, where water turns to gas. <span id="blank-38" class="blank-slot" data-correct-phrase-id="38"></span> condensation, forming clouds. <span id="blank-39" class="blank-slot" data-correct-phrase-id="39"></span> precipitation (rain/snow) and collection complete the essential loop.</p>
+                    <p class="mt-4"><span id="blank-40" class="blank-slot" data-correct-phrase-id="40"></span> in a non-stop, life-sustaining system powered by the sun.</p>
+                `
+            },
+            {
+                title: "The Impact of Social Media on Communication",
+                blanks: [41, 42, 43, 44],
+                content: `
+                    <span id="blank-41" class="blank-slot" data-correct-phrase-id="41"></span> an analysis of how social media has fundamentally changed human communication.
+                    <p class="mt-4"><span id="blank-42" class="blank-slot" data-correct-phrase-id="42"></span> platforms connect people instantly across the globe. <span id="blank-43" class="blank-slot" data-correct-phrase-id="43"></span> this has led to challenges in maintaining deep, meaningful face-to-face interaction quality.</p>
+                    <p class="mt-4"><span id="blank-44" class="blank-slot" data-correct-phrase-id="44"></span> the impact is complex and requires thoughtful self-regulation.</p>
+                `
+            },
+            {
+                title: "The Basics of Financial Literacy",
+                blanks: [45, 46, 47, 48, 49, 50],
+                content: `
+                    <span id="blank-45" class="blank-slot" data-correct-phrase-id="45"></span> <span id="blank-46" class="blank-slot" data-correct-phrase-id="46"></span> three basic concepts: budgeting, saving, and investing.
+                    <p class="mt-4"><span id="blank-47" class="blank-slot" data-correct-phrase-id="47"></span> as tracking where your money goes. <span id="blank-48" class="blank-slot" data-correct-phrase-id="48"></span> putting money aside for short-term goals. <span id="blank-49" class="blank-slot" data-correct-phrase-id="49"></span> making your money work for you over the long term.</p>
+                    <p class="mt-4"><span id="blank-50" class="blank-slot" data-correct-phrase-id="50"></span> managing your money wisely is a vital life skill for future stability.</p>
+                `
+            },
+            {
+                title: "The Life of a Volcano",
+                blanks: [51, 52, 53, 54, 55, 56],
+                content: `
+                    <span id="blank-51" class="blank-slot" data-correct-phrase-id="51"></span> the life of a volcano, from its quiet formation to its dramatic eruption.
+                    <p class="mt-4"><span id="blank-52" class="blank-slot" data-correct-phrase-id="52"></span> magma rising from deep within the Earth and collecting in a chamber. <span id="blank-53" class="blank-slot" data-correct-phrase-id="53"></span> as more gas and magma collect, until the final eruption releases the pressure. <span id="blank-54" class="blank-slot" data-correct-phrase-id="54"></span> this process can take thousands of years.</p>
+                    <p class="mt-4"><span id="blank-55" class="blank-slot" data-correct-phrase-id="55"></span> these geological wonders. <span id="blank-56" class="blank-slot" data-correct-phrase-id="56"></span></p>
+                `
+            },
+            {
+                title: "The Importance of Recycling Plastics",
+                blanks: [57, 58, 59, 60],
+                content: `
+                    <span id="blank-57" class="blank-slot" data-correct-phrase-id="57"></span> why recycling plastic is essential for planetary health.
+                    <p class="mt-4"><span id="blank-58" class="blank-slot" data-correct-phrase-id="58"></span> reducing the volume of waste in landfills and conserving finite natural resources like oil. <span id="blank-59" class="blank-slot" data-correct-phrase-id="59"></span> every ton of recycled plastic saves significant energy and reduces pollution.</p>
+                    <p class="mt-4"><span id="blank-60" class="blank-slot" data-correct-phrase-id="60"></span> recycling plastic a consistent, high-priority habit. <span id="blank-10" class="blank-slot" data-correct-phrase-id="10" style="display:none;"></span></p>
+                `
+            },
+            {
+                title: "The Greatest Inventions of the 20th Century",
+                blanks: [61, 62, 63, 64, 65, 66],
+                content: `
+                    <span id="blank-61" class="blank-slot" data-correct-phrase-id="61"></span> three inventions that radically defined the 20th century: the automobile, the computer, and the internet.
+                    <p class="mt-4"><span id="blank-62" class="blank-slot" data-correct-phrase-id="62"></span> <span id="blank-63" class="blank-slot" data-correct-phrase-id="63"></span> which revolutionized personal freedom and travel. <span id="blank-64" class="blank-slot" data-correct-phrase-id="64"></span> in information processing. <span id="blank-65" class="blank-slot" data-correct-phrase-id="65"></span> by connecting the world.</p>
+                    <p class="mt-4"><span id="blank-66" class="blank-slot" data-correct-phrase-id="66"></span> these groundbreaking technologies.</p>
+                `
+            },
+        ];
+        
+        // Phrase ID mapping (A placeholder is sufficient as it is not the source of the error)
+        const expressionBank = [
+            { id: 1, text: "Let's begin by discussing" }, { id: 2, text: "I'd like to highlight an area" }, { id: 3, text: "This leads me to consider" }, { id: 4, text: "In conclusion, I want to reiterate" }, { id: 5, text: "Thank you for your attention." },
+            { id: 6, text: "Today, I will focus on" }, { id: 7, text: "The primary causes of this decline include" }, { id: 8, text: "I recommend two simple steps" }, { id: 9, text: "To summarize, the core message is that" }, { id: 10, text: "I'm happy to take any questions now." },
+            { id: 11, text: "I want to talk about" }, { id: 12, text: "Let's look at a statistic on" }, { id: 13, text: "Next, I'll explore the mental benefits" }, { id: 14, text: "To wrap up, remember that" }, { id: 15, text: "Thank you for listening." },
+            { id: 16, text: "I'm excited to share" }, { id: 17, text: "My presentation begins with" }, { id: 18, text: "Following this, we will examine" }, { id: 19, text: "To conclude, we can trace how" }, 
+            { id: 20, text: "My goal today is" }, { id: 21, text: "The first key benefit is" }, { id: 22, text: "A second crucial benefit is" }, { id: 23, text: "I strongly encourage" }, { id: 24, text: "Let's open the floor for discussion." },
+            { id: 25, text: "This presentation will explain" }, { id: 26, text: "The process starts when" }, { id: 27, text: "specifically," }, { id: 28, text: "Subsequently," }, { id: 29, text: "Finally," }, { id: 30, text: "That, in short, is" },
+            { id: 31, text: "I will be outlining" }, { id: 32, text: "Firstly, I will explain" }, { id: 33, text: "Secondly, we'll see that" }, { id: 34, text: "Therefore, I urge you" },
+            { id: 35, text: "I'm here today to simplify" }, { id: 36, text: "The cycle begins with" }, { id: 37, text: "known as" }, { id: 38, text: "This is followed by" }, { id: 39, text: "The last steps of" }, { id: 40, text: "In summary, water is conserved" },
+            { id: 41, text: "I will be presenting" }, { id: 42, text: "On the one hand, these" }, { id: 43, text: "On the other hand," }, { id: 44, text: "My final message is that" },
+            { id: 45, text: "Today, we're going to cover" }, { id: 46, text: "starting with" }, { id: 47, text: "Budgeting is defined" }, { id: 48, text: "Saving is best described as" }, { id: 49, text: "Investing refers to" }, { id: 50, text: "To conclude, learning how to" },
+            { id: 51, text: "I'm going to describe" }, { id: 52, text: "The first stage involves" }, { id: 53, text: "Pressure gradually builds up" }, { id: 54, text: "It's important to realize that" }, { id: 55, text: "Let's conclude by reflecting on" }, { id: 56, text: "I welcome any comments or questions." },
+            { id: 57, text: "This talk aims to clarify" }, { id: 58, text: "The main advantages are" }, { id: 59, text: "It is crucial to note that" }, { id: 60, text: "My final recommendation is making" },
+            { id: 61, text: "I will highlight" }, { id: 62, text: "Let's start with" }, { id: 63, text: "the vehicle" }, { id: 64, text: "Next, the revolution" }, { id: 65, text: "Finally, the internet's impact" }, { id: 66, text: "This brings us to the end of our overview of" }
+        ];
+
+        let currentPresentation = null;
+        let activeBlank = null;
+        const usedPhrases = new Set();
+        
+        const topicSelect = document.getElementById('topic-select');
+        const scriptTitle = document.getElementById('script-title');
+        const scriptContent = document.getElementById('script-content');
+        const expressionBankDiv = document.getElementById('expression-bank');
+        const checkButton = document.getElementById('check-button');
+        const resetButton = document.getElementById('reset-button');
+        const feedbackMessage = document.getElementById('feedback-message');
+
+        // --- Initialization ---
+
+        function initApp() {
+            // Populate the topic dropdown
+            // FIX: Added missing closing parenthesis for the arrow function arguments
+            presentations.forEach((p, index) => { 
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = p.title;
+                topicSelect.appendChild(option);
+            });
+
+            // Set up event listeners
+            topicSelect.addEventListener('change', loadPresentation);
+            expressionBankDiv.addEventListener('click', handlePhraseSelection);
+            checkButton.addEventListener('click', checkPresentation);
+            resetButton.addEventListener('click', resetCurrentPresentation); 
+
+            // Load the first presentation automatically by explicitly setting the value
+            topicSelect.value = '0'; 
+            loadPresentation({ target: topicSelect });
+        }
+
+        // --- Core Logic ---
+
+        function loadPresentation(event) {
+            const index = parseInt(event.target.value);
+            currentPresentation = presentations[index];
+            activeBlank = null;
+            usedPhrases.clear();
+            
+            // Reset script display
+            scriptTitle.textContent = currentPresentation.title;
+            scriptContent.innerHTML = currentPresentation.content;
+            checkButton.disabled = true;
+
+            // Attach click listener to blanks and build mapping
+            document.querySelectorAll('.blank-slot').forEach(blank => {
+                blank.textContent = '__________';
+                // Ensure check classes are removed on load
+                blank.classList.remove('filled', 'bg-red-100', 'bg-green-100'); 
+                blank.removeAttribute('data-current-phrase-id');
+                blank.addEventListener('click', activateBlank);
+            });
+
+            renderExpressionBank();
+            clearActiveBlank();
+            showFeedback('', 'hidden');
+        }
+
+        function resetCurrentPresentation() {
+            const index = parseInt(topicSelect.value);
+            
+            // Call loadPresentation to reset the entire state for the current topic
+            loadPresentation({ target: topicSelect });
+
+            // Provide feedback
+            showFeedback('Topic has been reset. All blanks are clear!', 'text-red-600');
+        }
+
+        function renderExpressionBank() {
+            expressionBankDiv.innerHTML = '';
+            // Filter and shuffle phrases for variety each time
+            const shuffledPhrases = expressionBank
+                .filter(p => currentPresentation.blanks.includes(p.id))
+                .sort(() => Math.random() - 0.5);
+
+            shuffledPhrases.forEach(phrase => {
+                const button = document.createElement('button');
+                // Updated the background and hover classes to use light yellow (bg-yellow-100/hover:bg-yellow-200)
+                button.className = `phrase-button px-3 py-2 text-base bg-yellow-100 border border-gray-300 rounded-full shadow-sm text-gray-800 hover:bg-yellow-200`;
+                button.textContent = phrase.text;
+                button.setAttribute('data-phrase-id', phrase.id);
+                
+                // If the phrase is already used, disable the button
+                if (usedPhrases.has(phrase.id)) {
+                    button.classList.add('used');
+                    button.disabled = true;
+                }
+                expressionBankDiv.appendChild(button);
+            });
+        }
+
+        function activateBlank(event) {
+            const clickedBlank = event.target;
+            const oldPhraseId = parseInt(clickedBlank.getAttribute('data-current-phrase-id'));
+
+            // 1. Clear any currently active blank first (to remove 'active' styling)
+            clearActiveBlank();
+            
+            // 2. If the clicked blank was filled, "un-fill" it and free up the phrase
+            if (clickedBlank.classList.contains('filled') && !isNaN(oldPhraseId)) {
+                
+                // Remove from the used set
+                usedPhrases.delete(oldPhraseId);
+                
+                // Reset the blank visually and technically
+                clickedBlank.removeAttribute('data-current-phrase-id');
+                // Ensure check classes are removed when clearing the slot
+                clickedBlank.classList.remove('filled', 'bg-red-100', 'bg-green-100'); 
+                clickedBlank.textContent = '__________'; 
+
+                // Re-render the bank to show the phrase is available again
+                renderExpressionBank();
+                updateCheckButtonState();
+            }
+
+            // 3. Set the clicked blank as active, ready for a new phrase
+            activeBlank = clickedBlank;
+            activeBlank.classList.add('active');
+            
+            // Deselect any active phrase button (if we were mid-swap)
+            document.querySelectorAll('.phrase-button.selected').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+
+            showFeedback('Tap a phrase from the bank to fill this spot.', 'text-teal-600');
+        }
+
+        function clearActiveBlank() {
+            if (activeBlank) {
+                activeBlank.classList.remove('active');
+                activeBlank = null;
+            }
+        }
+
+        function handlePhraseSelection(event) {
+            const button = event.target.closest('.phrase-button');
+            if (!button || button.disabled) return;
+
+            const phraseId = parseInt(button.getAttribute('data-phrase-id'));
+            const phraseText = button.textContent;
+
+            // 1. Check if a blank is active
+            if (activeBlank) {
+                
+                // Fill the blank
+                activeBlank.textContent = phraseText;
+                activeBlank.classList.remove('active', 'bg-red-100', 'bg-green-100'); // Remove active and old check result
+                activeBlank.classList.add('filled');
+                activeBlank.setAttribute('data-current-phrase-id', phraseId);
+                
+                // Mark the new phrase as used
+                usedPhrases.add(phraseId);
+                
+                // Update button states and clear active state
+                renderExpressionBank();
+                clearActiveBlank();
+                
+                showFeedback('Phrase inserted! Choose the next blank or check your work.', 'text-teal-600'); // Changed to teal
+                updateCheckButtonState();
+                return;
+            }
+            
+            showFeedback('First, tap the blank line where you want to place this phrase.', 'text-red-500');
+        }
+        
+        function updateCheckButtonState() {
+            const totalBlanks = currentPresentation.blanks.length;
+            const filledBlanks = document.querySelectorAll('.blank-slot.filled').length;
+            checkButton.disabled = filledBlanks !== totalBlanks;
+        }
+
+        function checkPresentation() {
+            let correctCount = 0;
+            let totalBlanks = 0;
+            let allCorrect = true;
+
+            document.querySelectorAll('.blank-slot').forEach(blank => {
+                totalBlanks++;
+                const currentPhraseId = parseInt(blank.getAttribute('data-current-phrase-id'));
+                const correctPhraseId = parseInt(blank.getAttribute('data-correct-phrase-id'));
+
+                // IMPORTANT: Remove both color classes before re-checking
+                blank.classList.remove('bg-red-100', 'bg-green-100'); 
+
+                if (currentPhraseId === correctPhraseId) {
+                    correctCount++;
+                    blank.classList.add('bg-green-100');
+                } else {
+                    allCorrect = false;
+                    blank.classList.add('bg-red-100');
+                }
+            });
+
+            if (allCorrect) {
+                showFeedback('Success! All presentation phrases are correct. Great job!', 'text-teal-600'); // Changed to teal
+            } else {
+                showFeedback(`Almost there! You got ${correctCount} out of ${totalBlanks} phrases correct. Review the red sections and try again.`, 'text-red-600');
+            }
+        }
+        
+        function showFeedback(message, colorClass) {
+            feedbackMessage.textContent = message;
+            feedbackMessage.className = `text-lg font-medium mb-4 sm:mb-0 ${colorClass}`;
+            feedbackMessage.classList.remove('hidden');
+            
+            // Clear previous animation (if any) and re-add for a fresh fade
+            feedbackMessage.style.animation = 'none';
+            void feedbackMessage.offsetWidth; // Trigger reflow
+            feedbackMessage.style.animation = 'fadeInOut 3s ease-in-out forwards';
+        }
+
+
+        // --- Run on Load ---
+        document.addEventListener('DOMContentLoaded', initApp);
+
+    </script>
+</body>
+</html>
